@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generador Scrolly · Diseño de Información UB</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --teal: #0098A1; --teal-light: #E6F7F8; --teal-dark: #007880;
+    --gray-50: #F9F9F8; --gray-100: #F1F0EC; --gray-200: #E0DFDA;
+    --gray-400: #9B9A95; --gray-700: #3D3D3A; --gray-900: #1A1A18;
+    --red: #E8524A; --green: #1D9E75; --radius: 10px;
+  }
+  body { font-family: 'Inter', sans-serif; background: var(--gray-50); color: var(--gray-900); min-height: 100vh; }
+  header { background: white; border-bottom: 1px solid var(--gray-200); padding: 1.25rem 2rem; display: flex; align-items: center; gap: 1rem; }
+  .header-dot { width: 10px; height: 10px; background: var(--teal); border-radius: 50%; flex-shrink: 0; }
+  header h1 { font-size: 16px; font-weight: 600; }
+  header p  { font-size: 13px; color: var(--gray-400); margin-top: 1px; }
+  .container { max-width: 720px; margin: 2rem auto; padding: 0 1.5rem 4rem; }
+  .instructions { background: var(--teal-light); border: 1px solid #B2E2E5; border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 2rem; font-size: 13px; color: var(--teal-dark); line-height: 1.7; }
+  .instructions strong { font-weight: 600; }
+  .instructions ol { padding-left: 1.2rem; margin-top: .4rem; }
+  .instructions code { background: white; padding: 1px 5px; border-radius: 4px; font-family: monospace; font-size: 12px; }
+  .section-card { background: white; border: 1px solid var(--gray-200); border-radius: var(--radius); margin-bottom: 1.25rem; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.07); }
+  .section-header { background: var(--gray-100); border-bottom: 1px solid var(--gray-200); padding: .75rem 1.25rem; display: flex; align-items: center; justify-content: space-between; }
+  .section-title { font-size: 13px; font-weight: 600; color: var(--gray-700); display: flex; align-items: center; gap: .5rem; }
+  .badge { background: var(--teal); color: white; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; }
+  .section-body { padding: 1.25rem; }
+  .field { margin-bottom: 1rem; }
+  label { display: block; font-size: 12px; font-weight: 500; color: var(--gray-700); margin-bottom: .35rem; }
+  .hint { font-size: 11px; color: var(--gray-400); margin-top: .3rem; line-height: 1.5; }
+  input[type=text], textarea, select { width: 100%; padding: .6rem .75rem; border: 1px solid var(--gray-200); border-radius: 7px; font-family: inherit; font-size: 14px; color: var(--gray-900); background: white; outline: none; transition: border-color .15s; }
+  input[type=text]:focus, textarea:focus, select:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(0,152,161,.12); }
+  textarea { resize: vertical; min-height: 72px; line-height: 1.5; }
+  .step-item { border: 1px solid var(--gray-200); border-radius: 8px; padding: .875rem; margin-bottom: .75rem; background: var(--gray-50); }
+  .step-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: .6rem; }
+  .step-badge { background: var(--gray-200); color: var(--gray-700); font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; }
+  .step-badge.s1 { background: var(--teal-light); color: var(--teal-dark); }
+  .btn-remove-step { background: none; border: none; cursor: pointer; color: var(--gray-400); font-size: 18px; padding: 2px 6px; border-radius: 5px; line-height: 1; }
+  .btn-remove-step:hover { color: var(--red); background: #FEF0EF; }
+  .btn-add-step { width: 100%; margin-top: .5rem; background: none; border: 1px dashed var(--gray-200); color: var(--gray-400); border-radius: 7px; padding: .55rem; font-size: 13px; cursor: pointer; font-family: inherit; }
+  .btn-add-step:hover { background: white; border-color: var(--teal); color: var(--teal); }
+  .btn-generate { width: 100%; background: var(--teal); color: white; border: 1px solid var(--teal); border-radius: var(--radius); padding: .875rem; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; margin-bottom: 1.5rem; }
+  .btn-generate:hover { background: var(--teal-dark); }
+  .btn-remove-section { background: none; border: none; cursor: pointer; color: var(--gray-400); font-size: 20px; line-height: 1; padding: 2px 6px; border-radius: 5px; }
+  .btn-remove-section:hover { color: var(--red); background: #FEF0EF; }
+  hr { border: none; border-top: 1px solid var(--gray-200); margin: 1.5rem 0; }
+  .output-wrap { display: none; }
+  .output-label { font-size: 13px; font-weight: 600; color: var(--gray-700); margin-bottom: .5rem; display: flex; align-items: center; gap: .5rem; }
+  .dot-green { width: 8px; height: 8px; background: var(--green); border-radius: 50%; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+  .output-box-wrap { position: relative; }
+  .output-box { background: #1E1E2E; color: #CDD6F4; border-radius: var(--radius); padding: 1rem 1.25rem 3rem; font-family: 'Courier New', monospace; font-size: 12px; line-height: 1.6; white-space: pre; overflow-x: auto; max-height: 360px; overflow-y: auto; }
+  .btn-copy { position: absolute; bottom: .75rem; right: .75rem; background: white; border: 1px solid var(--gray-200); color: var(--gray-700); padding: .45rem .9rem; font-size: 13px; font-weight: 500; border-radius: 6px; cursor: pointer; font-family: inherit; }
+  .btn-copy:hover { background: var(--gray-50); }
+  .btn-copy.copied { color: var(--green); border-color: #9FE1CB; background: #E1F5EE; }
+  .howto { background: white; border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 1.25rem; margin-top: 1.5rem; display: none; }
+  .howto h3 { font-size: 13px; font-weight: 600; margin-bottom: .75rem; color: var(--gray-900); }
+  .howto ol { padding-left: 1.2rem; font-size: 13px; color: var(--gray-700); line-height: 2; }
+  .howto code { background: var(--gray-100); padding: 1px 5px; border-radius: 4px; font-size: 12px; font-family: monospace; }
+  .preview-note { background: #FFF8E6; border: 1px solid #FAC775; border-radius: var(--radius); padding: .875rem 1rem; margin-top: 1rem; font-size: 12px; color: #633806; line-height: 1.6; display: none; }
+  .preview-note strong { font-weight: 600; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-dot"></div>
+  <div>
+    <h1>Generador de scrollytelling · Flourish + overlay</h1>
+    <p>Diseño de Información · Universidad de Belgrano 2026</p>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="instructions">
+    <strong>Formato:</strong> el gráfico de Flourish queda fijo en el fondo a pantalla completa. Los bloques de texto scrollean por encima con fondo semitransparente. Cada paso avanza un slide de tu Flourish story.
+    <br><br>
+    <strong>Pasos:</strong>
+    <ol>
+      <li>Ingresá el <strong>ID de tu Flourish story</strong> — lo encontrás en: <code>public.flourish.studio/story/<u>ID</u></code></li>
+      <li>Cada paso de texto = un slide. Paso 1 → <code>#slide-1</code>, paso 2 → <code>#slide-2</code>, etc.</li>
+      <li>Generá el HTML y pegalo en un bloque <strong>HTML embed</strong> de Shorthand.</li>
+    </ol>
+  </div>
+
+  <div id="sections-container"></div>
+  <hr>
+  <button class="btn-generate" onclick="generate()">✦ generar HTML</button>
+
+  <div class="output-wrap" id="output-wrap">
+    <div class="output-label"><span class="dot-green"></span> código listo para pegar en Shorthand</div>
+    <div class="output-box-wrap">
+      <pre class="output-box" id="output-box"></pre>
+      <button class="btn-copy" id="btn-copy" onclick="copyCode()">copiar todo</button>
+    </div>
+  </div>
+
+  <div class="preview-note" id="preview-note">
+    <strong>Nota:</strong> para ver el scrolly funcionando, publicá o previsualizá en Shorthand. En el editor estático no se ve el efecto sticky.
+  </div>
+
+  <div class="howto" id="howto">
+    <h3>Cómo usarlo en Shorthand</h3>
+    <ol>
+      <li>En tu story de Shorthand, agregá una sección de tipo <code>HTML</code>.</li>
+      <li>Pegá todo el código copiado dentro del bloque.</li>
+      <li>Previsualizá o publicá — el efecto solo se ve en preview, no en el editor.</li>
+      <li>Si los slides no cambian: verificá que el ID sea correcto y que la story de Flourish sea <strong>pública</strong>.</li>
+    </ol>
+  </div>
+
+</div>
+
+<script>
+  var sections = [];
+  var counter = 0;
+
+  function addSection() {
+    counter++;
+    sections.push({
+      id: counter,
+      storyId: '',
+      textPosition: 'left',
+      steps: [
+        { title: '', text: '' },
+        { title: '', text: '' },
+        { title: '', text: '' }
+      ]
+    });
+    render();
+  }
+
+  function removeSection(id) {
+    sections = sections.filter(function(s) { return s.id !== id; });
+    render();
+  }
+
+  function addStep(id) {
+    sections.find(function(s) { return s.id === id; }).steps.push({ title: '', text: '' });
+    render();
+  }
+
+  function removeStep(id, idx) {
+    var s = sections.find(function(s) { return s.id === id; });
+    if (s.steps.length > 1) { s.steps.splice(idx, 1); render(); }
+  }
+
+  function syncField(id, field, val) {
+    sections.find(function(s) { return s.id === id; })[field] = val;
+  }
+
+  function syncStep(id, idx, field, val) {
+    sections.find(function(s) { return s.id === id; }).steps[idx][field] = val;
+  }
+
+  function render() {
+    var c = document.getElementById('sections-container');
+    c.innerHTML = sections.map(function(s, si) {
+      var rows = s.steps.map(function(step, idx) {
+        return '<div class="step-item">' +
+          '<div class="step-top">' +
+            '<span class="step-badge ' + (idx===0?'s1':'') + '">paso ' + (idx+1) + ' → slide-' + (idx+1) + '</span>' +
+            '<button class="btn-remove-step" onclick="removeStep(' + s.id + ',' + idx + ')" title="eliminar paso">×</button>' +
+          '</div>' +
+          '<input type="text" placeholder="título (opcional)" value="' + esc(step.title) + '" oninput="syncStep(' + s.id + ',' + idx + ',\'title\',this.value)" style="margin-bottom:6px" />' +
+          '<textarea placeholder="texto narrativo para este slide..." oninput="syncStep(' + s.id + ',' + idx + ',\'text\',this.value)">' + esc(step.text) + '</textarea>' +
+        '</div>';
+      }).join('');
+
+      return '<div class="section-card">' +
+        '<div class="section-header">' +
+          '<div class="section-title"><span class="badge">' + (si+1) + '</span> sección scrolly</div>' +
+          '<button class="btn-remove-section" onclick="removeSection(' + s.id + ')">×</button>' +
+        '</div>' +
+        '<div class="section-body">' +
+          '<div class="field">' +
+            '<label>ID de la Flourish story</label>' +
+            '<input type="text" placeholder="ej: 3697940" value="' + esc(s.storyId) + '" oninput="syncField(' + s.id + ',\'storyId\',this.value)" />' +
+            '<p class="hint">Encontralo en: <strong>public.flourish.studio/story/<u>ID</u></strong> o en la URL del editor</p>' +
+          '</div>' +
+          '<div class="field">' +
+            '<label>Posición del texto</label>' +
+            '<select onchange="syncField(' + s.id + ',\'textPosition\',this.value)">' +
+              '<option value="left" ' + (s.textPosition==='left'?'selected':'') + '>izquierda</option>' +
+              '<option value="right" ' + (s.textPosition==='right'?'selected':'') + '>derecha</option>' +
+              '<option value="center" ' + (s.textPosition==='center'?'selected':'') + '>centro</option>' +
+            '</select>' +
+          '</div>' +
+          rows +
+          '<button class="btn-add-step" onclick="addStep(' + s.id + ')">+ agregar paso</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function generate() {
+    if (!sections.length) { alert('Agregá al menos una sección.'); return; }
+    for (var i = 0; i < sections.length; i++) {
+      if (!sections[i].storyId.trim()) { alert('Completá el ID de Flourish en la sección ' + (i+1) + '.'); return; }
+    }
+
+    var out = '';
+
+    // ── Shared CSS (output once) ──────────────────────────────────────────
+    out += '<style>\n';
+    out += '.ov-section{position:relative;width:100%}\n';
+    out += '.ov-frame{position:sticky;top:0;width:100%;height:100vh;z-index:0;overflow:hidden}\n';
+    out += '.ov-frame{overflow:hidden}\n';
+    out += '.ov-frame iframe{width:100%;height:calc(100% + 56px);margin-bottom:-56px;border:none;display:block}\n';
+    out += '.ov-steps{position:relative;z-index:1;margin-top:-100vh;pointer-events:none}\n';
+    out += '.ov-step{min-height:100vh;display:flex;align-items:center;padding:2rem 1.5rem;pointer-events:none}\n';
+    out += '.ov-step.pos-left{justify-content:flex-start}\n';
+    out += '.ov-step.pos-right{justify-content:flex-end}\n';
+    out += '.ov-step.pos-center{justify-content:center}\n';
+    out += '.ov-card{background:rgba(255,255,255,0.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:8px;padding:1.25rem 1.5rem;max-width:340px;pointer-events:auto;box-shadow:0 2px 16px rgba(0,0,0,.12)}\n';
+    out += '.ov-card.active{box-shadow:0 4px 24px rgba(0,0,0,.18)}\n';
+    out += '.ov-label{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#0098A1;margin:0 0 .4rem}\n';
+    out += '.ov-body{font-size:15px;line-height:1.65;color:#1a1a18;margin:0}\n';
+    out += '.ov-spacer{height:100vh}\n';
+    out += 'nav.story-furniture{display:none!important}\n';
+    out += '.story-furniture{display:none!important}\n';
+    out += '</style>\n\n';
+
+    // ── One section per entry ──────────────────────────────────────────────
+    sections.forEach(function(s, si) {
+      var sid = s.storyId.trim();
+      var uid = 'ov' + Date.now() + si;
+      var pos = s.textPosition || 'left';
+
+      out += '<!-- scrolly ' + (si+1) + ' -->\n';
+      out += '<div class="ov-section" id="' + uid + '">\n\n';
+
+      // Sticky iframe — starts on slide-1
+      out += '  <div class="ov-frame">\n';
+      out += '    <iframe id="' + uid + 'f" title="Flourish story ' + (si+1) + '"\n';
+      out += '      src="https://flo.uri.sh/story/' + sid + '/embed?auto=1#slide-1"\n';
+      out += '      allowfullscreen></iframe>\n';
+      out += '  </div>\n\n';
+
+      // Steps overlaid on top
+      out += '  <div class="ov-steps" id="' + uid + 's">\n';
+      s.steps.forEach(function(step, idx) {
+        out += '    <div class="ov-step pos-' + pos + '" data-slide="' + (idx+1) + '">\n';
+        out += '      <div class="ov-card">\n';
+        if (step.title.trim()) {
+          out += '        <p class="ov-label">' + escHtml(step.title) + '</p>\n';
+        }
+        out += '        <p class="ov-body">' + escHtml(step.text) + '</p>\n';
+        out += '      </div>\n';
+        out += '    </div>\n';
+      });
+      // Final spacer so last slide stays visible while reading last card
+      out += '    <div class="ov-spacer"></div>\n';
+      out += '  </div>\n\n';
+      out += '</div>\n\n';
+
+      // ── JS: IntersectionObserver watches each step, updates iframe src ──
+      out += '<script>\n';
+      out += '(function(){\n';
+      out += '  var frame = document.getElementById("' + uid + 'f");\n';
+      out += '  var steps = document.querySelectorAll("#' + uid + 's .ov-step");\n';
+      out += '  var cards = document.querySelectorAll("#' + uid + 's .ov-card");\n';
+      out += '  var base  = "https://flo.uri.sh/story/' + sid + '/embed?auto=1#slide-";\n\n';
+      out += '  if (!("IntersectionObserver" in window)) return;\n\n';
+      out += '  var io = new IntersectionObserver(function(entries){\n';
+      out += '    entries.forEach(function(e){\n';
+      out += '      if (e.isIntersecting) {\n';
+      out += '        cards.forEach(function(c){ c.classList.remove("active"); });\n';
+      out += '        e.target.querySelector(".ov-card").classList.add("active");\n';
+      out += '        frame.src = base + e.target.getAttribute("data-slide");\n';
+      out += '      }\n';
+      out += '    });\n';
+      out += '  }, { threshold: 0.6 });\n\n';
+      out += '  steps.forEach(function(s){ io.observe(s); });\n';
+      out += '})();\n';
+      out += '<\/script>\n\n';
+    });
+
+    document.getElementById('output-box').textContent = out;
+    document.getElementById('output-wrap').style.display = 'block';
+    document.getElementById('howto').style.display = 'block';
+    document.getElementById('preview-note').style.display = 'block';
+    document.getElementById('btn-copy').classList.remove('copied');
+    document.getElementById('btn-copy').textContent = 'copiar todo';
+    document.getElementById('output-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function copyCode() {
+    var code = document.getElementById('output-box').textContent;
+    var btn  = document.getElementById('btn-copy');
+    function ok() {
+      btn.textContent = '✓ copiado';
+      btn.classList.add('copied');
+      setTimeout(function(){ btn.textContent = 'copiar todo'; btn.classList.remove('copied'); }, 2500);
+    }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = code;
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      try { document.execCommand('copy'); ok(); }
+      catch(e) { alert('Seleccioná el código manualmente con Ctrl+A luego Ctrl+C / Cmd+C'); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(code).then(ok).catch(fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  function esc(s) {
+    return (s||'').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+  function escHtml(s) {
+    return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  addSection();
+</script>
+</body>
+</html>
